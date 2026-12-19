@@ -1,4 +1,3 @@
-%%writefile src/build_decks.py
 from pathlib import Path
 from PIL import Image
 from pptx import Presentation
