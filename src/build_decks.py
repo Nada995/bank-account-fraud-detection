@@ -1,3 +1,4 @@
+%%writefile src/build_decks.py
 from pathlib import Path
 from PIL import Image
 from pptx import Presentation
@@ -17,7 +18,6 @@ TEAL = RGBColor(13, 148, 136)       # #0D9488
 SKY = RGBColor(14, 165, 233)        # #0EA5E9
 TEAL_BG = RGBColor(240, 253, 250)   # #F0FDFA
 AMBER = RGBColor(217, 119, 6)       # #D97706
-AMBER_BG = RGBColor(255, 251, 235)  # #FFFBEB
 RED_ACCENT = RGBColor(220, 38, 38)  # #DC2626
 ROW_ALT = RGBColor(241, 245, 249)   # #F1F5F9
 
@@ -45,7 +45,7 @@ def add_rect(slide, left, top, width, height, fill_rgb, border_rgb=None, rounded
         shp.line.width = Pt(1)
     else:
         shp.line.fill.background()
-    if rounded:
+    if rounded and len(shp.adjustments) > 0:
         shp.adjustments[0] = 0.05
     return shp
 
@@ -81,7 +81,7 @@ def add_header_footer(slide, kicker, title, slide_num, total_slides=10):
     )
     add_textbox(
         slide, 11.5, 7.12, 1.18, 0.28,
-        f"{slide_num} / {total_slides}", size=10, bold=True, color=MUTED, align=PP_ALIGN.RIGHT
+        f"{slide_num} / {total_slides}", size=10, bold=True, color=MUTED, align=PP_ALIGN.RIGHT,
     )
 
 
@@ -89,20 +89,26 @@ def add_title_slide(prs, tag, title, subtitle, footer_text):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_slide_bg(slide, NAVY)
     add_rect(slide, 0, 0, 0.25, 7.5, TEAL, rounded=False)
-    add_rect(slide, 0.9, 1.65, 3.6, 0.42, TEAL, rounded=True)
-    add_textbox(slide, 1.05, 1.71, 3.3, 0.3, tag.upper(), size=11, bold=True, color=WHITE)
+    add_rect(slide, 0.9, 1.65, 3.8, 0.42, TEAL, rounded=True)
+    add_textbox(slide, 1.05, 1.71, 3.5, 0.3, tag.upper(), size=11, bold=True, color=WHITE)
     add_textbox(slide, 0.9, 2.3, 11.2, 1.6, title, size=40, bold=True, color=WHITE)
     add_textbox(slide, 0.9, 4.05, 10.5, 0.9, subtitle, size=18, color=RGBColor(203, 213, 225))
     add_rect(slide, 0.9, 5.4, 2.2, 0.06, SKY, rounded=False)
     add_textbox(slide, 0.9, 5.75, 11.0, 0.5, footer_text, size=13, color=RGBColor(148, 163, 184))
 
 
-def add_bullets_in_card(slide, left, top, width, height, card_title, bullets, accent=NAVY):
+def add_bullets_in_card(
+    slide, left, top, width, height, card_title, bullets,
+    accent=NAVY, font_size=14, space_after=10
+):
     add_rect(slide, left, top, width, height, WHITE, BORDER, rounded=True)
     add_rect(slide, left, top, width, 0.07, accent, rounded=False)
-    add_textbox(slide, left + 0.28, top + 0.22, width - 0.56, 0.4, card_title, size=16, bold=True, color=accent)
+    add_textbox(
+        slide, left + 0.28, top + 0.18, width - 0.56, 0.38,
+        card_title, size=15, bold=True, color=accent,
+    )
     tb = slide.shapes.add_textbox(
-        Inches(left + 0.28), Inches(top + 0.72), Inches(width - 0.56), Inches(height - 0.9)
+        Inches(left + 0.28), Inches(top + 0.62), Inches(width - 0.56), Inches(height - 0.72)
     )
     tf = tb.text_frame
     tf.word_wrap = True
@@ -110,39 +116,53 @@ def add_bullets_in_card(slide, left, top, width, height, card_title, bullets, ac
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.text = f"\u25B8  {item}"
         p.font.name = "Calibri"
-        p.font.size = Pt(14)
+        p.font.size = Pt(font_size)
         p.font.color.rgb = DARK_SLATE
-        p.space_after = Pt(10)
+        p.space_after = Pt(space_after)
 
 
 def add_kpi_card(slide, left, top, width, height, value, label, sublabel="", accent=TEAL):
     add_rect(slide, left, top, width, height, WHITE, BORDER, rounded=True)
     add_rect(slide, left, top, 0.10, height, accent, rounded=False)
-    add_textbox(slide, left + 0.24, top + 0.18, width - 0.36, 0.55, value, size=26, bold=True, color=NAVY)
-    add_textbox(slide, left + 0.24, top + 0.76, width - 0.36, 0.35, label, size=12, bold=True, color=accent)
+    add_textbox(
+        slide, left + 0.24, top + 0.16, width - 0.36, 0.55,
+        value, size=26, bold=True, color=NAVY,
+    )
+    add_textbox(
+        slide, left + 0.24, top + 0.74, width - 0.36, 0.35,
+        label, size=12, bold=True, color=accent,
+    )
     if sublabel:
-        add_textbox(slide, left + 0.24, top + 1.08, width - 0.36, 0.32, sublabel, size=10, color=MUTED)
+        add_textbox(
+            slide, left + 0.24, top + 1.06, width - 0.36, 0.32,
+            sublabel, size=10, color=MUTED,
+        )
 
 
 def add_fitted_image_card(slide, left, top, width, height, img_path, caption=""):
     add_rect(slide, left, top, width, height, WHITE, BORDER, rounded=True)
     p = Path(img_path)
     if not p.exists():
-        add_textbox(slide, left + 0.3, top + height / 2 - 0.2, width - 0.6, 0.4, f"[Missing: {img_path}]", color=MUTED)
+        add_textbox(
+            slide, left + 0.3, top + height / 2 - 0.2, width - 0.6, 0.4,
+            f"[Missing: {img_path}]", color=MUTED,
+        )
         return
     with Image.open(p) as im:
         iw, ih = im.size
-    pad_x, pad_top, cap_h = 0.22, 0.20, 0.42 if caption else 0.18
+    pad_x, pad_top, cap_h = 0.22, 0.18, 0.40 if caption else 0.16
     avail_w = width - 2 * pad_x
     avail_h = height - pad_top - cap_h
     scale = min(avail_w / iw, avail_h / ih)
     draw_w, draw_h = iw * scale, ih * scale
     img_x = left + (width - draw_w) / 2
     img_y = top + pad_top + (avail_h - draw_h) / 2
-    slide.shapes.add_picture(str(p), Inches(img_x), Inches(img_y), width=Inches(draw_w), height=Inches(draw_h))
+    slide.shapes.add_picture(
+        str(p), Inches(img_x), Inches(img_y), width=Inches(draw_w), height=Inches(draw_h)
+    )
     if caption:
         add_textbox(
-            slide, left + 0.2, top + height - 0.38, width - 0.4, 0.3,
+            slide, left + 0.2, top + height - 0.36, width - 0.4, 0.3,
             caption, size=10, color=MUTED, align=PP_ALIGN.CENTER,
         )
 
@@ -185,7 +205,6 @@ def add_styled_table(slide, left, top, width, height, headers, rows, highlight_r
 def build_technical_deck():
     prs = make_prs()
 
-    # Slide 1: Title
     add_title_slide(
         prs,
         "Technical Architecture & Results",
@@ -194,7 +213,6 @@ def build_technical_deck():
         "Nada995  |  github.com/Nada995/bank-account-fraud-detection  |  Dataset: NeurIPS 2022 BAF",
     )
 
-    # Slide 2: Problem Framing & Temporal Split
     s2 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s2, "Step 1: Problem Framing", "Leakage-Free Temporal Fraud Detection", 2)
     add_kpi_card(s2, 0.65, 1.45, 2.85, 1.45, "1,000,000", "Total Applications", "32 raw columns, 0 duplicates", NAVY)
@@ -214,7 +232,6 @@ def build_technical_deck():
         "Business KPI: Sum(TP * proposed_credit_limit) - (FP * $25 review cost).",
     ], TEAL)
 
-    # Slide 3: Data Understanding & Sentinel Cleaning
     s3 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s3, "Step 2 & 3: Data Quality", "Sentinel Missingness & Temporal Drift", 3)
     add_bullets_in_card(s3, 0.65, 1.45, 5.5, 5.35, "Schema & Cleaning Pipeline", [
@@ -230,7 +247,6 @@ def build_technical_deck():
         "Class Imbalance (1.1029% Fraud) & Monthly Prevalence Shift (Months 0–7)",
     )
 
-    # Slide 4: Applied EDA
     s4 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s4, "Step 3: Applied EDA", "Risk Heterogeneity & Feature Correlations", 4)
     add_fitted_image_card(
@@ -244,15 +260,14 @@ def build_technical_deck():
         "Correlation Matrix (Top 14 Features Correlated with Fraud)",
     )
 
-    # Slide 5: Feature Engineering, Selection & PCA
     s5 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s5, "Step 3: Feature Engineering", "Domain Signals, Mutual Info & PCA", 5)
     add_bullets_in_card(s5, 0.65, 1.45, 5.7, 5.35, "61 Model Features After Preprocessing", [
         "velocity_spike_6h_24h & velocity_spike_24h_4w capture sudden burst attacks.",
         "credit_to_income_ratio measures requested limit relative to income decile.",
         "address_tenure_ratio & valid_phone_count quantify identity stability.",
-        "Feature Selection: Mutual Information scores exported to top20_mutual_info.csv.",
-        "PCA Justification: Linear PCA discards non-linear interactions; full engineered features retained for GBDTs.",
+        "Feature Selection: Mutual Information ranking exported to top20_mutual_info.csv.",
+        "PCA Justification: Linear PCA loses non-linear interactions; full engineered features kept for GBDTs.",
     ], TEAL)
     add_fitted_image_card(
         s5, 6.6, 1.45, 6.08, 5.35,
@@ -260,7 +275,6 @@ def build_technical_deck():
         "Cumulative Explained Variance Across Top 20 Principal Components",
     )
 
-    # Slide 6: Model Benchmarking
     s6 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s6, "Step 4: Modeling & Evaluation", "XGBoost Outperforms Across All Metrics", 6)
     headers = ["Model", "Val PR-AUC", "Test PR-AUC", "ROC-AUC", "Recall@5%FPR", "F2", "Net Savings"]
@@ -270,27 +284,27 @@ def build_technical_deck():
         ["LightGBM", "0.1595", "0.1505", "0.8748", "49.31%", "0.3081", "$1,114,220"],
         ["Random Forest", "0.1266", "0.1310", "0.8623", "45.52%", "0.2857", "$1,049,130"],
     ]
-    add_styled_table(s6, 0.65, 1.45, 12.03, 2.35, headers, rows, highlight_row=1)
+    add_styled_table(s6, 0.65, 1.40, 12.03, 2.35, headers, rows, highlight_row=1)
     add_fitted_image_card(
-        s6, 0.65, 4.0, 5.8, 2.85,
+        s6, 0.65, 3.95, 5.8, 2.90,
         "reports/figures/pr_curve.png",
         "Out-of-Time Precision-Recall Curves (Test Months 6–7)",
     )
-    add_bullets_in_card(s6, 6.7, 4.0, 5.98, 2.85, "Key Benchmarking Takeaways", [
+    add_bullets_in_card(s6, 6.7, 3.95, 5.98, 2.90, "Key Benchmarking Takeaways", [
         "XGBoost (hist) wins with 0.1784 PR-AUC & 0.8847 ROC-AUC.",
         "Catches 52.36% of fraud at 5% FPR (threshold = 0.6719).",
         "Delivers +$26,490 uplift over Logistic Regression baseline.",
         "All artifacts & configs persisted in models/ for reproducibility.",
-    ], NAVY)
+    ], NAVY, font_size=13, space_after=6)
 
-    # Slide 7: Explainability (SHAP)
     s7 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s7, "Step 5: Explainability", "Global Feature Attribution via SHAP", 7)
-    add_bullets_in_card(s7, 0.65, 1.45, 5.3, 5.35, "Interpreting XGBoost Decisions", [
-        "Computed TreeExplainer SHAP values on 2,000 out-of-time test records.",
-        "Identifies top global fraud drivers across risk score, device OS, session behavior, and credit limit.",
-        "Provides per-applicant feature contributions for adverse-action transparency.",
-        "Feeds directly into src/genai_explainer.py for analyst memos.",
+    add_bullets_in_card(s7, 0.65, 1.45, 5.3, 5.35, "Top Observed XGBoost Risk Drivers", [
+        "#1 housing_status_BA & #2 device_os_windows strongly increase fraud risk.",
+        "#3 Low name_email_similarity & #4 keep_alive_session=0 signal synthetic IDs.",
+        "#5 Invalid home phone & #6 no other cards elevate risk scores.",
+        "Engineered feature address_tenure_ratio ranks #7 globally!",
+        "Feeds into src/genai_explainer.py for per-case analyst memos.",
     ], SKY)
     add_fitted_image_card(
         s7, 6.2, 1.45, 6.48, 5.35,
@@ -298,7 +312,6 @@ def build_technical_deck():
         "SHAP Beeswarm Summary Plot (Top 15 Features on Test Cohort)",
     )
 
-    # Slide 8: Bias & Fairness Audit
     s8 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s8, "Step 5: Ethical AI Audit", "Disparate False Alarms Detected Across Age", 8)
     add_kpi_card(s8, 0.65, 1.45, 2.85, 1.45, "11.59%", "Age >= 50 FPR", "3.1x higher than Age < 50", RED_ACCENT)
@@ -317,7 +330,6 @@ def build_technical_deck():
         "Underlying Fraud Rate Distribution by Age Decade",
     )
 
-    # Slide 9: Mitigation & Limitations
     s9 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s9, "Step 5: Mitigation & Limits", "ThresholdOptimizer Analysis & Limitations", 9)
     add_bullets_in_card(s9, 0.65, 1.45, 5.9, 5.35, "ThresholdOptimizer (Equalized Odds)", [
@@ -333,7 +345,6 @@ def build_technical_deck():
         "Proxy Leakage: Housing & credit limit correlate with age even if age is dropped.",
     ], AMBER)
 
-    # Slide 10: MLOps, CI & GenAI Bonus
     s10 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s10, "Steps 7–9: MLOps & GenAI", "Production API, CI/CD & Investigator Copilot", 10)
     add_bullets_in_card(s10, 0.65, 1.45, 3.85, 5.35, "Open-Source Repository", [
@@ -358,7 +369,6 @@ def build_technical_deck():
 def build_business_deck():
     prs = make_prs()
 
-    # Slide 1: Title
     add_title_slide(
         prs,
         "Executive Risk & Strategy Brief",
@@ -367,7 +377,6 @@ def build_business_deck():
         "Nada995  |  Retail Banking Risk Analytics  |  Capstone Project",
     )
 
-    # Slide 2: Executive Summary
     s2 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s2, "Executive Summary", "Higher Fraud Capture, Lower Friction, Fair Decisions", 2)
     add_kpi_card(s2, 0.65, 1.45, 3.85, 1.55, "$1.18M", "Projected Net Savings", "Test Months 6–7 ($1,179,225)", TEAL)
@@ -379,7 +388,6 @@ def build_business_deck():
         "Built-in SHAP reason codes and Fairlearn age-group auditing ensure regulatory readiness before production launch.",
     ], NAVY)
 
-    # Slide 3: The Business Challenge
     s3 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s3, "Business Context", "The Cost Trade-Off Between Missed Fraud & Friction", 3)
     add_bullets_in_card(s3, 0.65, 1.45, 5.7, 5.35, "Why Static Rules Fall Short", [
@@ -394,7 +402,6 @@ def build_business_deck():
         "1.10% Fraud Prevalence & Monthly Shift Across 8 Months",
     )
 
-    # Slide 4: Proposed AI Solution
     s4 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s4, "Solution Architecture", "Automated Onboarding Risk Triage", 4)
     add_bullets_in_card(s4, 0.65, 1.45, 3.85, 5.35, "1. Real-Time Signal Checks", [
@@ -413,7 +420,6 @@ def build_business_deck():
         "Dockerized API integrates cleanly with onboarding apps.",
     ], SKY)
 
-    # Slide 5: Financial ROI Comparison
     s5 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s5, "Financial Impact", "Model ROI on Out-of-Time Test Cohort (Months 6–7)", 5)
     headers = ["Scoring Approach", "Fraud Caught (Recall@5%FPR)", "Net Fraud Savings", "Relative to Winner"]
@@ -427,9 +433,8 @@ def build_business_deck():
     add_bullets_in_card(s5, 0.65, 4.25, 12.03, 2.55, "ROI Methodology & Operational Takeaway", [
         "Net Savings = Sum of credit limit exposure saved on true fraud detections minus $25 manual review cost per false alarm.",
         "Upgrading from a standard linear scorecard to XGBoost captures +2.46 percentage points more fraud with zero extra false alarms.",
-    ], TEAL)
+    ], TEAL, font_size=13, space_after=8)
 
-    # Slide 6: Subgroup Risk Insights
     s6 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s6, "Risk Intelligence", "Where Onboarding Risk Concentrates", 6)
     add_bullets_in_card(s6, 0.65, 1.45, 5.4, 5.35, "Actionable Channel & Segment Signals", [
@@ -443,13 +448,12 @@ def build_business_deck():
         "Fraud Prevalence Across Employment, Housing & Device OS",
     )
 
-    # Slide 7: Explainability & Regulatory Compliance
     s7 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s7, "Transparency", "Audit-Ready Explanations for Compliance & Ops", 7)
     add_bullets_in_card(s7, 0.65, 1.45, 5.5, 5.35, "No Black-Box Declines", [
-        "Every flagged application includes exact feature drivers (SHAP reason codes).",
+        "Every flagged application cites exact risk drivers (e.g., housing status, OS, name-email mismatch, phone validation).",
         "Supports Fair Lending & Adverse Action notice requirements.",
-        "Optional GenAI Copilot translates risk scores into 3-bullet plain-English analyst briefs.",
+        "Optional GenAI Copilot turns risk scores into 3-bullet plain-English analyst briefs.",
         "Cuts investigation time per queued application.",
     ], SKY)
     add_fitted_image_card(
@@ -458,7 +462,6 @@ def build_business_deck():
         "Top Global Drivers Behind XGBoost Fraud Scores",
     )
 
-    # Slide 8: Ethical AI & Fair Lending Governance
     s8 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s8, "Ethical AI & Fairness", "Protecting Older Applicants From Unfair Friction", 8)
     add_kpi_card(s8, 0.65, 1.45, 3.85, 1.45, "3.1x", "Higher False Alarms (50+)", "11.59% FPR vs 3.72% (<50)", RED_ACCENT)
@@ -470,7 +473,6 @@ def build_business_deck():
         "Deployment Mandate: Apply fairness-calibrated group thresholds (balanced-accuracy Equalized Odds) before go-live.",
     ], TEAL)
 
-    # Slide 9: Risks & Mitigations
     s9 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s9, "Risk Management", "Key Implementation Risks & Controls", 9)
     add_bullets_in_card(s9, 0.65, 1.45, 3.85, 5.35, "1. Concept Drift", [
@@ -486,7 +488,6 @@ def build_business_deck():
         "Control: Containerized FastAPI + instant rollback to legacy rule engine.",
     ], TEAL)
 
-    # Slide 10: 90-Day Rollout Roadmap
     s10 = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(s10, "Execution Plan", "90-Day Phased Production Rollout", 10)
     add_bullets_in_card(s10, 0.65, 1.45, 3.85, 5.35, "Days 1–30: Shadow Mode", [
