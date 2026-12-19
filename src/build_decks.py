@@ -352,7 +352,7 @@ def build_technical_deck():
         "Reproducible requirements.txt & clean commit history.",
     ], NAVY)
     add_bullets_in_card(s10, 4.74, 1.45, 3.85, 5.35, "FastAPI & GitHub CI", [
-        "Dockerized REST API (/health, /predict) using calibrated cutoff 0.6719.",
+        "Dockerized REST API (/health, /predict) using a validation-calibrated threshold of 0.681459.",
         "Automated flake8 linting & pytest unit tests on every push.",
         "Instant rollback via versioned Docker image tags.",
     ], TEAL)
