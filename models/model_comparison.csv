@@ -1,0 +1,5 @@
+model,val_pr_auc,test_pr_auc,test_roc_auc,recall_at_5pct_fpr,f2_at_5pct_fpr,threshold_5pct_fpr,net_fraud_savings_usd
+XGBoost,0.1878,0.1784,0.8847,0.5236,0.326,0.6719,1179225.0
+LogisticRegression,0.1563,0.1601,0.8818,0.499,0.3116,0.715,1152735.0
+LightGBM,0.1595,0.1505,0.8748,0.4931,0.3081,0.6124,1114220.0
+RandomForest,0.1266,0.131,0.8623,0.4552,0.2857,0.5559,1049130.0
