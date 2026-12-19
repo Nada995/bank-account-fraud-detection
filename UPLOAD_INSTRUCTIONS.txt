@@ -1,0 +1,19 @@
+NADA ALSALMAN — CAPSTONE UPDATE PACKAGE
+====================================
+This is an overlay of updated/new files, not a replacement repository.
+Extract it and copy its contents into your existing repository, preserving the folder paths (including hidden .github/). Do not delete models, data, tests, configs, app or existing presentations.
+
+1. Upload or commit the supplied files into your existing GitHub repo.
+2. On your computer, ensure data/raw/Base.csv is available.
+3. From the repository root:
+   python -m pip install -r requirements.txt
+   python -m src.data_dictionary
+   python -m src.eda
+   python -m src.train_evaluate
+   python -m src.explain_audit
+   python -m pytest -v
+4. Upload regenerated models/ and reports/ files. Verify GitHub Actions succeeds.
+5. Update report and both slides using regenerated deployment_test metrics and measured fairness comparison. The PDF included here is an honest historical-results report, not a claim of rerun metrics. Keep your redesigned slides. The existing build_decks script contains historical numbers; do not run it over your designed slides until you have reconciled those numbers.
+6. Submit the PDF, code and public repo link in the learning portal.
+
+Local verification: Python syntax compilation passed; the two existing preprocessing test functions passed when executed directly. Full ML training, SHAP/Fairlearn runs and GitHub CI were not executed here: BAF Base.csv and the full ML environment were unavailable.
