@@ -1,0 +1,17 @@
+data:
+  raw_path: "data/raw/Base.csv"
+  target_col: "fraud_bool"
+  time_col: "month"
+  train_months: [0, 1, 2, 3, 4]
+  val_months: [5]
+  test_months: [6, 7]
+
+business:
+  avg_fraud_loss_multiplier: 1.0
+  manual_review_cost: 25.0
+  target_fpr: 0.05
+
+modeling:
+  random_state: 42
+  shap_sample_size: 2000
+  use_train_subsample_for_rf: 200000
