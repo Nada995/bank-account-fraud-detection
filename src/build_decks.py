@@ -291,7 +291,7 @@ def build_technical_deck():
     )
     add_bullets_in_card(s6, 6.7, 3.95, 5.98, 2.90, "Key Benchmarking Takeaways", [
         "XGBoost (hist) wins with 0.1784 PR-AUC & 0.8847 ROC-AUC.",
-        "Catches 52.36% of fraud at 5% FPR (threshold = 0.6719).",
+        "Historical test benchmark: 52.36% recall at the 5% FPR operating point.",
         "Delivers +$26,490 uplift over Logistic Regression baseline.",
         "All artifacts & configs persisted in models/ for reproducibility.",
     ], NAVY, font_size=13, space_after=6)
@@ -335,7 +335,7 @@ def build_technical_deck():
         "Applied Fairlearn ThresholdOptimizer on Validation Month 5.",
         "Equalized Odds Diff dropped from 0.2261 down to 0.0016.",
         "Critical Finding: Default objective='accuracy_score' collapsed TPR to 0.0016 due to 1.1% class imbalance.",
-        "Recommended Production Fix: Use objective='balanced_accuracy_score' or group-specific 5% FPR thresholds.",
+        "Candidate mitigation: test balanced accuracy and compare recall; no deployment approval yet.",
     ], TEAL)
     add_bullets_in_card(s9, 6.80, 1.45, 5.88, 5.35, "Model & Data Limitations", [
         "Imbalance Scaling: scale_pos_weight shifts raw probabilities upward; calibrated cutoffs required.",
@@ -352,7 +352,7 @@ def build_technical_deck():
         "Reproducible requirements.txt & clean commit history.",
     ], NAVY)
     add_bullets_in_card(s10, 4.74, 1.45, 3.85, 5.35, "FastAPI & GitHub CI", [
-        "Dockerized REST API (/health, /predict) using a validation-calibrated threshold of 0.681459.",
+        "Dockerized REST API uses the validation threshold stored in model metadata.",
         "Automated flake8 linting & pytest unit tests on every push.",
         "Instant rollback via versioned Docker image tags.",
     ], TEAL)
@@ -410,7 +410,7 @@ def build_business_deck():
     ], NAVY)
     add_bullets_in_card(s4, 4.74, 1.45, 3.85, 5.35, "2. Calibrated Risk Routing", [
         "95%+ of genuine applicants receive instant approval.",
-        "High-risk applications (score >= 0.6719) route to Fraud Ops.",
+        "High-risk applications route to Fraud Ops using the validation-calibrated cutoff.",
         "Reduces wasted manual reviews at $25 per case.",
     ], TEAL)
     add_bullets_in_card(s4, 8.83, 1.45, 3.85, 5.35, "3. Human-in-the-Loop", [
@@ -495,7 +495,7 @@ def build_business_deck():
         "Validate latency, logging, and SHAP reason codes.",
     ], NAVY)
     add_bullets_in_card(s10, 4.74, 1.45, 3.85, 5.35, "Days 31–60: 20% A/B Pilot", [
-        "Route 20% of onboarding traffic through XGBoost + fairness thresholds.",
+        "Pilot the validated model in shadow mode before any live decision changes.",
         "Measure real Net Savings & analyst review turnaround.",
         "Tune threshold with Fraud Ops feedback.",
     ], TEAL)
@@ -509,6 +509,7 @@ def build_business_deck():
 
 
 if __name__ == "__main__":
+    print("Historical benchmark deck generator: metrics are from the original run; verify against refreshed artifacts before submission.")
     Path("reports").mkdir(exist_ok=True)
     build_technical_deck()
     build_business_deck()

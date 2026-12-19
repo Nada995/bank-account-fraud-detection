@@ -31,6 +31,29 @@ def main():
         "reports/missing_sentinel_summary.csv"
     )
 
+    # IQR flags are descriptive; unusual valid values may be fraud signals.
+    outliers = []
+    for col in df.select_dtypes(include="number").columns:
+        if col in ("fraud_bool", "month"):
+            continue
+        values = df[col].dropna()
+        if col in sentinel_cols:
+            values = values[values >= 0]
+        if values.empty:
+            continue
+        q1, q3 = values.quantile([0.25, 0.75])
+        iqr = q3 - q1
+        lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+        count = int(((values < lower) | (values > upper)).sum())
+        outliers.append({
+            "feature": col, "valid_count": len(values),
+            "q1": q1, "q3": q3, "lower_bound": lower,
+            "upper_bound": upper, "outlier_count": count,
+            "outlier_pct": 100 * count / len(values),
+            "zero_iqr": bool(iqr == 0),
+        })
+    pd.DataFrame(outliers).to_csv("reports/outlier_summary.csv", index=False)
+
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     df["fraud_bool"].value_counts().plot(
         kind="bar", ax=axes[0], color=["#2b5c8f", "#d9534f"]
